@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mic, Square, Pause, Play, FileText, Download, FolderOpen, AlertTriangle, Headphones, Plus, Radio, Sparkles, Scale } from 'lucide-react';
 
-const API = 'http://localhost:8000';
+const API = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
+const WS_API = API.replace(/^http/, 'ws');
 type Session = { id: number; case_number: string; language: string; transcript: string; has_audio?: boolean; created_at: string };
 type Analysis = {
   case_summary: string;
@@ -26,7 +27,7 @@ export default function App() {
       const r = await fetch(`${API}/api/sessions`);
       setSessions(await r.json());
     } catch {
-      setStatus('Backend unavailable — start FastAPI on port 8000');
+      setStatus('Backend unavailable — check API URL or start FastAPI');
     }
   }
 
@@ -45,7 +46,7 @@ export default function App() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ case_number: finalCaseNo, language })
     });
-    if (!r.ok) return alert('Backend port 8000 par start karein');
+    if (!r.ok) return alert('Backend reach nahi ho pa raha — API URL ya server check karein');
     const s = await r.json();
     setActive(s);
     setTranscript(s.transcript || '');
@@ -63,7 +64,7 @@ export default function App() {
       if (!s) return;
       const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.current = mic;
-      const ws = new WebSocket(`ws://localhost:8000/ws/sessions/${s.id}`);
+      const ws = new WebSocket(`${WS_API}/ws/sessions/${s.id}`);
       socket.current = ws;
       ws.onopen = () => {
         const mr = new MediaRecorder(mic);
@@ -184,7 +185,7 @@ export default function App() {
           <div className="text-xs text-blue-100 mt-1">Voice-assisted courtroom transcription & order drafting workspace</div>
         </div>
         <div className="text-xs text-blue-100 flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-400"></span> Local workspace
+          <span className="w-2 h-2 rounded-full bg-emerald-400"></span> Connected workspace
         </div>
       </header>
       <main className="max-w-7xl mx-auto p-5 md:p-7">
